@@ -1044,6 +1044,7 @@ namespace UTL1.BRC
                                                     DataTable p_dt = null)
         {
             string V_retval = "Process Failed.";
+            List<string> V_UtilityPhotoFilesCreated = new List<string>();
 
             _mainConnection.Open();
             Begintrans();
@@ -1095,6 +1096,179 @@ namespace UTL1.BRC
                         if (odv.Count > 0)
                         {
                             V_IsFinal = (odv[0]["FinalApproved"] + "" == "Y");
+
+                            // Saat USER melakukan Send, pindahkan foto konsumsi ke folder BillNo.
+                            // FileName berisi nama foto BEFORE_*.jpg dan/atau AFTER_*.jpg.
+                            if (String.Equals(p_UserType, "USER", StringComparison.OrdinalIgnoreCase)
+                                && p_IsApproved
+                                && !String.Equals(IncomeCode, "TLC", StringComparison.OrdinalIgnoreCase))
+                            {
+                                string V_ConsumptionTable = "";
+                                switch ((IncomeCode ?? "").Trim().ToUpperInvariant())
+                                {
+                                    case "ELC":
+                                        V_ConsumptionTable = "UTL_T_ELC_Consumption";
+                                        break;
+                                    case "AIR":
+                                    case "WTR":
+                                        V_ConsumptionTable = "UTL_T_WTR_Consumption";
+                                        break;
+                                    case "GAS":
+                                        V_ConsumptionTable = "UTL_T_GAS_Consumption";
+                                        break;
+                                }
+
+                                if (V_ConsumptionTable != "")
+                                {
+                                    string V_AppPath = HttpContext.Current.Request.ApplicationPath.Replace("/", "");
+                                    string V_CompanyLocation = CompanyID + "_" + LocationID;
+                                    DataTable V_dtConsumptionPhoto = ocf.EQueryP(
+                                        "SELECT TenantID, MeterNo, BillNo, Period, FileName " +
+                                        "FROM " + V_ConsumptionTable + " " +
+                                        "WHERE CompanyID=@CompanyID AND LocationID=@LocationID " +
+                                        "AND SendNo=@SendNo AND ISNULL(BillNo,'')<>'' " +
+                                        "AND ISNULL(FileName,'')<>'' " +
+                                        "ORDER BY BillNo, TenantID, MeterNo",
+                                        new SqlParameter[]
+                                        {
+                                            new SqlParameter("@CompanyID", CompanyID),
+                                            new SqlParameter("@LocationID", LocationID),
+                                            new SqlParameter("@SendNo", SendNo)
+                                        },
+                                        false, ref _mainConnection, ref _transaction);
+
+                                    Dictionary<string, HashSet<string>> V_ExistingPhotoAttachments =
+                                        new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+                                    Dictionary<string, int> V_NextPhotoSeqNo =
+                                        new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+                                    foreach (DataRow V_drPhoto in V_dtConsumptionPhoto.Rows)
+                                    {
+                                        string V_PhotoBillNo = Convert.ToString(V_drPhoto["BillNo"]).Trim();
+                                        string V_PhotoMeterNo = Convert.ToString(V_drPhoto["MeterNo"]).Trim();
+                                        string V_PhotoTenantID = Convert.ToString(V_drPhoto["TenantID"]).Trim();
+                                        string V_PhotoFileNames = Convert.ToString(V_drPhoto["FileName"]);
+
+                                        if (V_PhotoBillNo == "" || V_PhotoMeterNo == "" || V_PhotoFileNames == "")
+                                            continue;
+
+                                        DateTime V_PhotoPeriod = Convert.ToDateTime(V_drPhoto["Period"]);
+                                        string V_SourceFolder = PB.Path_WebFolder1 + V_AppPath + "\\" +
+                                            V_ConsumptionTable + "\\" + V_CompanyLocation + "\\" +
+                                            V_PhotoPeriod.ToString(GF.FormatYearMonth3) + "\\";
+                                        string V_TargetFolder = PB.Path_WebFolder1 + V_AppPath +
+                                            "\\PIP_T_H_Billing\\" + V_CompanyLocation + "\\" +
+                                            V_PhotoBillNo + "\\";
+
+                                        if (!Directory.Exists(V_TargetFolder))
+                                            Directory.CreateDirectory(V_TargetFolder);
+
+                                        if (!V_ExistingPhotoAttachments.ContainsKey(V_PhotoBillNo))
+                                        {
+                                            V_ExistingPhotoAttachments[V_PhotoBillNo] =
+                                                new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                                            DataTable V_dtExistingPhotoAttachment = ocf.EQueryP(
+                                                "SELECT SeqNo, FileName, FileType " +
+                                                "FROM PIP_T_DocumentAttachment " +
+                                                "WHERE CompanyID=@CompanyID AND LocationID=@LocationID " +
+                                                "AND [Type]='BIL' AND DocNo=@DocNo",
+                                                new SqlParameter[]
+                                                {
+                                                    new SqlParameter("@CompanyID", CompanyID),
+                                                    new SqlParameter("@LocationID", LocationID),
+                                                    new SqlParameter("@DocNo", V_PhotoBillNo)
+                                                },
+                                                false, ref _mainConnection, ref _transaction);
+
+                                            int V_MaxPhotoSeqNo = 0;
+                                            foreach (DataRow V_drExisting in V_dtExistingPhotoAttachment.Rows)
+                                            {
+                                                string V_ExistingFileName =
+                                                    Convert.ToString(V_drExisting["FileName"]);
+                                                string V_ExistingFileType =
+                                                    Convert.ToString(V_drExisting["FileType"]);
+                                                V_ExistingPhotoAttachments[V_PhotoBillNo].Add(
+                                                    V_ExistingFileName + "." + V_ExistingFileType);
+
+                                                int V_ExistingSeqNo = 0;
+                                                Int32.TryParse(Convert.ToString(V_drExisting["SeqNo"]),
+                                                    out V_ExistingSeqNo);
+                                                if (V_ExistingSeqNo > V_MaxPhotoSeqNo)
+                                                    V_MaxPhotoSeqNo = V_ExistingSeqNo;
+                                            }
+                                            V_NextPhotoSeqNo[V_PhotoBillNo] = V_MaxPhotoSeqNo + 1;
+                                        }
+
+                                        string V_SafeMeterNo = V_PhotoMeterNo;
+                                        foreach (char V_InvalidChar in Path.GetInvalidFileNameChars())
+                                            V_SafeMeterNo = V_SafeMeterNo.Replace(V_InvalidChar, '_');
+                                        V_SafeMeterNo = V_SafeMeterNo.Replace("/", "_").Replace("\\", "_");
+                                        if (V_SafeMeterNo == "" || V_SafeMeterNo == "." || V_SafeMeterNo == "..")
+                                            throw new Exception("Invalid meter number for photo filename. TenantID: " +
+                                                V_PhotoTenantID);
+
+                                        string[] V_SourceNames = V_PhotoFileNames.Split(
+                                            new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                                        HashSet<string> V_ProcessedPhotoTypes =
+                                            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                                        for (int V_PhotoIndex = 0; V_PhotoIndex < V_SourceNames.Length; V_PhotoIndex++)
+                                        {
+                                            string V_SourceName = Path.GetFileName(V_SourceNames[V_PhotoIndex].Trim());
+                                            if (V_SourceName == "")
+                                                continue;
+
+                                            string V_PhotoType = "";
+                                            if (V_SourceName.StartsWith("BEFORE_", StringComparison.OrdinalIgnoreCase))
+                                                V_PhotoType = "BEFORE";
+                                            else if (V_SourceName.StartsWith("AFTER_", StringComparison.OrdinalIgnoreCase))
+                                                V_PhotoType = "AFTER";
+                                            else
+                                                V_PhotoType = (V_PhotoIndex == 0 ? "BEFORE" : "AFTER");
+
+                                            if (!V_ProcessedPhotoTypes.Add(V_PhotoType))
+                                                continue;
+
+                                            string V_SourceFile = Path.Combine(V_SourceFolder, V_SourceName);
+                                            if (!File.Exists(V_SourceFile))
+                                                throw new FileNotFoundException(
+                                                    "Utilities meter photo not found: " + V_SourceFile);
+
+                                            string V_TargetName = V_SafeMeterNo + "_" + V_PhotoType + ".JPG";
+                                            string V_TargetFile = Path.Combine(V_TargetFolder, V_TargetName);
+                                            bool V_TargetFileExists = File.Exists(V_TargetFile);
+                                            File.Copy(V_SourceFile, V_TargetFile, true);
+                                            if (!V_TargetFileExists)
+                                                V_UtilityPhotoFilesCreated.Add(V_TargetFile);
+
+                                            string V_TargetBaseName = Path.GetFileNameWithoutExtension(V_TargetName);
+                                            string V_TargetFileKey = V_TargetBaseName + ".JPG";
+                                            if (!V_ExistingPhotoAttachments[V_PhotoBillNo].Contains(V_TargetFileKey))
+                                            {
+                                                using (var V_brPhoto = new BRC.PIP_T_DocumentAttachment())
+                                                {
+                                                    V_brPhoto.CompanyID = CompanyID;
+                                                    V_brPhoto.LocationID = LocationID;
+                                                    V_brPhoto.Type = "BIL";
+                                                    V_brPhoto.DocNo = V_PhotoBillNo;
+                                                    V_brPhoto.SeqNo = V_NextPhotoSeqNo[V_PhotoBillNo];
+                                                    V_brPhoto.FileName = V_TargetBaseName;
+                                                    V_brPhoto.FileType = "JPG";
+                                                    V_brPhoto.Alias = V_PhotoMeterNo + " - " + V_PhotoType + " PHOTO";
+                                                    V_brPhoto.ForBilling = "Y";
+                                                    V_brPhoto.Uploaduser = UpdateUser;
+                                                    V_brPhoto.UploadDate = GF.DBSDatetime();
+                                                    V_brPhoto.Insert(_mainConnection, _transaction);
+                                                }
+
+                                                V_ExistingPhotoAttachments[V_PhotoBillNo].Add(V_TargetFileKey);
+                                                V_NextPhotoSeqNo[V_PhotoBillNo]++;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             string V_Path_FolerView = GF.Path_FolerView() + "\\UTL\\UTILITIES\\" + CompanyID + "_" + LocationID + "\\" + odv[0]["EmployeeID"].ToString().Replace("_", "") + "\\" + odv[0]["SendNo"];
                             if (odv[0]["ApprovedInfoID"].ToString() != "" && odv[0]["DisapprovedInfoID"].ToString() != "")
                             {
@@ -1224,7 +1398,37 @@ namespace UTL1.BRC
                             }
                         }
                     }
+                    // Final approval GM: copy each tenant's BillNo attachments to its ARBillNo.
+                    if (V_IsFinal
+                        && p_IsApproved
+                        && String.Equals(p_UserType, "GM", StringComparison.OrdinalIgnoreCase)
+                        && !String.Equals(IncomeCode, "TLC", StringComparison.OrdinalIgnoreCase))
+                    {
+                        DataTable V_dtFinalBills = ocf.EQueryP(
+                            "SELECT DISTINCT BillNo, ARBillNo " +
+                            "FROM PIP_T_H_Billing " +
+                            "WHERE CompanyID=@CompanyID AND LocationID=@LocationID " +
+                            "AND SendNo=@SendNo AND Flag='U' " +
+                            "AND ISNULL(BillNo,'')<>'' AND ISNULL(ARBillNo,'')<>'' " +
+                            "ORDER BY BillNo",
+                            new SqlParameter[]
+                            {
+                                new SqlParameter("@CompanyID", CompanyID),
+                                new SqlParameter("@LocationID", LocationID),
+                                new SqlParameter("@SendNo", SendNo)
+                            },
+                            false, ref _mainConnection, ref _transaction);
+
+                        foreach (DataRow V_drFinalBill in V_dtFinalBills.Rows)
+                        {
+                            BillNo = Convert.ToString(V_drFinalBill["BillNo"]);
+                            ARBillNo = Convert.ToString(V_drFinalBill["ARBillNo"]);
+                            CopyAttachmentBillingJO(_mainConnection, _transaction);
+                        }
+                    }
+
                     CommitTrans();
+                    V_UtilityPhotoFilesCreated.Clear();
                     // generate pdf billing
                     //if (V_IsFinal && GFC.IsPrint2PDF(CompanyID, LocationID))
                     if (V_IsFinal)
@@ -1237,6 +1441,15 @@ namespace UTL1.BRC
             catch (Exception ex)
             {
                 RollBackTrans();
+                foreach (string V_PhotoPath in V_UtilityPhotoFilesCreated)
+                {
+                    try
+                    {
+                        if (File.Exists(V_PhotoPath))
+                            File.Delete(V_PhotoPath);
+                    }
+                    catch (Exception) { }
+                }
                 throw new Exception(ex.Message);
             }
             finally
