@@ -1153,7 +1153,17 @@ namespace UTL1.BRC
                                             continue;
 
                                         DateTime V_PhotoPeriod = Convert.ToDateTime(V_drPhoto["Period"]);
-                                        string V_SourceFolder = PB.Path_WebFolder1 + V_AppPath + "\\" +
+                                        // Source photos are uploaded by INSPEC, while billing runs in UTL1.
+                                        // Keep the test/production application pair aligned.
+                                        string V_SourceAppPath = String.Equals(V_AppPath, "UTL1Test", StringComparison.OrdinalIgnoreCase)
+                                            ? "INSPECTest"
+                                            : (String.Equals(V_AppPath, "UTL1", StringComparison.OrdinalIgnoreCase)
+                                                ? "INSPEC"
+                                                : "");
+                                        if (V_SourceAppPath == "")
+                                            throw new InvalidOperationException("Cannot map UTL1 application path to INSPEC: " + V_AppPath);
+
+                                        string V_SourceFolder = PB.Path_WebFolder1 + V_SourceAppPath + "\\" +
                                             V_ConsumptionTable + "\\" + V_CompanyLocation + "\\" +
                                             V_PhotoPeriod.ToString(GF.FormatYearMonth3) + "\\";
                                         string V_TargetFolder = PB.Path_WebFolder1 + V_AppPath +
