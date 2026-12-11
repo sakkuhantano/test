@@ -566,10 +566,12 @@ namespace UTL1.Secure
         {
             div_photo.Visible = false;
 
+            divPhoto1.Visible = false;
             hlPhoto1.Visible = false;
             hlPhoto1.NavigateUrl = "";
             imgPhoto1.ImageUrl = "";
 
+            divPhoto2.Visible = false;
             hlPhoto2.Visible = false;
             hlPhoto2.NavigateUrl = "";
             imgPhoto2.ImageUrl = "";
@@ -588,12 +590,14 @@ namespace UTL1.Secure
             hlPhoto1.NavigateUrl = folderUrl + Uri.EscapeDataString(photos[0]);
             imgPhoto1.ImageUrl = hlPhoto1.NavigateUrl;
             hlPhoto1.Visible = true;
+            divPhoto1.Visible = true;
 
             if (photos.Count > 1)
             {
                 hlPhoto2.NavigateUrl = folderUrl + Uri.EscapeDataString(photos[1]);
                 imgPhoto2.ImageUrl = hlPhoto2.NavigateUrl;
                 hlPhoto2.Visible = true;
+                divPhoto2.Visible = true;
             }
 
             div_photo.Visible = true;
