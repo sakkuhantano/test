@@ -4,6 +4,20 @@
     <link rel="stylesheet" href="../../WebFolder/bootstrap/css/bootstrap-datepicker3.css"/>
     <script type="text/javascript" src="../../WebFolder/bootstrap/js/bootstrap-datepicker.min.js"></script>   
 <style>
+.meter-photo-thumb{
+    display:block;
+    max-width:180px;
+    padding:.25rem;
+    border:1px solid #dee2e6;
+    border-radius:.5rem;
+    background:#fff;
+}
+.meter-photo-thumb img{
+    display:block;
+    width:100%;
+    height:112px;
+    object-fit:contain;
+}
 .delete-action-card{
     cursor:pointer;
     transition:.18s;
@@ -20,7 +34,7 @@
     <div class="d-none">
         <asp:TextBox ID="TextBox6" runat="server" AutoPostBack="true" OnTextChanged="TextBox_TextChanged"></asp:TextBox>
         <asp:TextBox    id="txt_H_UpdateDate" runat="server" /><asp:TextBox    id="txtPeriod" runat="server" />
-        <asp:TextBox    id="txtFileNameType" runat="server" />
+        <asp:TextBox    id="txtFileNames" runat="server" />
     </div>
     <asp:MultiView ID="mv_0" runat="server" ActiveViewIndex="0">
     <asp:View ID="Vw_mv_0_Blank" runat="server">
@@ -150,17 +164,26 @@
 		                                                    runat="server" AutoPostBack="true" OnTextChanged="TextBox_TextChanged"
 		                                                    CssClass="form-control form-control-sm rounded fz-custom1"
 		                                                    />
-                                            <div class="input-group-append rounded" runat="server" id="div_photo">
-                                                <asp:LinkButton ID="lBtnViewPhoto" 
-                                                                runat="server" 
-                                                                ToolTip="View Photo" OnPreRender="lbtn_PreRender" 
-                                                                class="btn btn-sm CUS-btn-outline-PColor-1 fz-custom2 btn-custom1 focus-ring text-decoration-none text-secondary border rounded px-2"
-                                                                >
-                                                    <svg xmlns="http://w3.org" width="16" height="16" fill="currentColor" class="bi bi-image" viewBox="0 0 16 16">
-                                                    <path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/>
-                                                    <path d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1z"/>
-                                                    </svg>
-                                                </asp:LinkButton>
+                                            </div>
+                                    </div>
+                                </div>
+                                <div class="row mt-2" runat="server" id="div_photo" visible="false">
+                                    <div class="col-sm-4">
+                                        Meter Photo(s)
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <div class="row g-2">
+                                            <div class="col-6">
+                                                <asp:HyperLink ID="hlPhoto1" runat="server" Target="_blank" CssClass="meter-photo-thumb" ToolTip="Open meter photo 1">
+                                                    <asp:Image ID="imgPhoto1" runat="server" AlternateText="Meter photo 1" CssClass="img-fluid rounded" />
+                                                </asp:HyperLink>
+                                                <div class="small text-muted mt-1">Photo 1</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <asp:HyperLink ID="hlPhoto2" runat="server" Target="_blank" CssClass="meter-photo-thumb" ToolTip="Open meter photo 2">
+                                                    <asp:Image ID="imgPhoto2" runat="server" AlternateText="Meter photo 2" CssClass="img-fluid rounded" />
+                                                </asp:HyperLink>
+                                                <div class="small text-muted mt-1">Photo 2</div>
                                             </div>
                                         </div>
                                     </div>
