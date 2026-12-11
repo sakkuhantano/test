@@ -148,6 +148,16 @@ namespace UTL1.Secure {
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl div_photo;
         
         /// <summary>
+        /// divPhoto1 control.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divPhoto1;
+
+        /// <summary>
+        /// divPhoto2 control.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divPhoto2;
+
+        /// <summary>
         /// hlPhoto1 control.
         /// </summary>
         protected global::System.Web.UI.WebControls.HyperLink hlPhoto1;
