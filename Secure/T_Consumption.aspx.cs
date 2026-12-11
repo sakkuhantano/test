@@ -210,8 +210,8 @@ namespace UTL1.Secure
             lBtnMeterNo.Attributes.Add("onClick", GF.JSOpenSearchList_2("34", "Meter No", txtMeterNo.ClientID, false, Master.Mn_CompanyID + GF.Str + ";" + Master.Mn_LocationID + GF.Str + ";" + ddlType.SelectedValue + GF.Str + ";" + GF.Str + ";" + GF.Str, true, 0, "1000", "600"));
             txtMeterNo.Attributes.Add("onKeyDown", GF.JSOpenSearchList_2("34", "Meter No", txtMeterNo.ClientID, true, Master.Mn_CompanyID + GF.Str + ";" + Master.Mn_LocationID + GF.Str + ";" + ddlType.SelectedValue + GF.Str + ";" + GF.Str + ";" + GF.Str, true, 0, "1000", "600"));
             txtEndingELC2.ReadOnly = false;
-            txtRemark.Text = txtPeriod.Text = txtFileNameType.Text = "";
-            div_photo.Visible = false;
+            txtRemark.Text = txtPeriod.Text = txtFileNames.Text = "";
+            F_ClearConsumptionPhotos();
             if (_new)
             {
                 Master.TB_EnableButton(ToolbarItem_2.Delete, false);
@@ -277,18 +277,19 @@ namespace UTL1.Secure
         private void _Delete(string _statusDelete)
         {
             string _errMsg = "";
-            if (txtFileNameType.Text != "")
+            if (txtFileNames.Text != "")
             {
                 try
                 {
                     string v_root = HttpContext.Current.Request.ApplicationPath.Replace("/", "");
                     string v_tblname = (ddlType.SelectedValue == "ELC" ? "UTL_T_ELC_Consumption" : (ddlType.SelectedValue == "AIR" ? "UTL_T_WTR_Consumption" : "UTL_T_GAS_Consumption"));
                     string pathupload = PB.Path_WebFolder1 + v_root + "\\" + v_tblname + "\\" + Master.Mn_CompanyID + "_" + Master.Mn_LocationID + "\\" + GF.CDate(txtPeriod.Text).ToString(GF.FormatYearMonth3) + "\\";
-                    if (System.IO.File.Exists(pathupload + txtFileNameType.Text))
+                    foreach (string photoName in F_ParseConsumptionPhotoNames(txtFileNames.Text))
                     {
-                        System.IO.File.Delete(pathupload + txtFileNameType.Text);
+                        string photoPath = Path.Combine(pathupload, photoName);
+                        if (File.Exists(photoPath))
+                            File.Delete(photoPath);
                     }
-                    
                 }
                 catch (Exception ex) { }
             }
@@ -488,18 +489,15 @@ namespace UTL1.Secure
                     if (!_lNew) 
                     {
                         txtRemark.Text = dt.Rows[0]["Remark"] + "";
-                        txtFileNameType.Text = dt.Rows[0]["FileName"] + "." + dt.Rows[0]["FileType"];
-                        txtPeriod.Text = Convert.ToDateTime(dt.Rows[0]["Period"]).ToString(GF.FormatDate);
-                        div_photo.Visible = (dt.Rows[0]["FileName"].ToString() != "");
-                        lBtnViewPhoto.Attributes.Add("onclick", "javascript:openWindow('" + F_Url_FolderView(Convert.ToDateTime(dt.Rows[0]["Period"])) + 
-                                                    dt.Rows[0]["FileName"] + "." + dt.Rows[0]["FileType"] + "','_win',1000,600,'no','yes');");
-                        lBtnViewPhoto.Attributes["style"] = "cursor:pointer;";
+                        txtFileNames.Text = Convert.ToString(dt.Rows[0]["FileName"]);
+                        DateTime photoPeriod = Convert.ToDateTime(dt.Rows[0]["Period"]);
+                        txtPeriod.Text = photoPeriod.ToString(GF.FormatDate);
+                        F_BindConsumptionPhotos(txtFileNames.Text, photoPeriod);
                     }
                     else
                     {
-                        div_photo.Visible = false;
-                        lBtnViewPhoto.Attributes.Remove("onclick");
-                        txtRemark.Text = txtPeriod.Text = txtFileNameType.Text = "";
+                        F_ClearConsumptionPhotos();
+                        txtRemark.Text = txtPeriod.Text = txtFileNames.Text = "";
                     }
                     if (ddlType.SelectedValue == "ELC")
                     {
@@ -544,6 +542,63 @@ namespace UTL1.Secure
 
             }
         }
+        private List<string> F_ParseConsumptionPhotoNames(string fileNames)
+        {
+            List<string> result = new List<string>();
+            if (String.IsNullOrWhiteSpace(fileNames))
+                return result;
+
+            string[] parts = fileNames.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string part in parts)
+            {
+                string fileName = Path.GetFileName((part ?? "").Trim());
+                if (String.IsNullOrWhiteSpace(fileName) || result.Contains(fileName))
+                    continue;
+
+                result.Add(fileName);
+                if (result.Count == 2)
+                    break;
+            }
+            return result;
+        }
+
+        private void F_ClearConsumptionPhotos()
+        {
+            div_photo.Visible = false;
+
+            hlPhoto1.Visible = false;
+            hlPhoto1.NavigateUrl = "";
+            imgPhoto1.ImageUrl = "";
+
+            hlPhoto2.Visible = false;
+            hlPhoto2.NavigateUrl = "";
+            imgPhoto2.ImageUrl = "";
+        }
+
+        private void F_BindConsumptionPhotos(string fileNames, DateTime period)
+        {
+            F_ClearConsumptionPhotos();
+
+            List<string> photos = F_ParseConsumptionPhotoNames(fileNames);
+            if (photos.Count == 0)
+                return;
+
+            string folderUrl = F_Url_FolderView(period);
+
+            hlPhoto1.NavigateUrl = folderUrl + Uri.EscapeDataString(photos[0]);
+            imgPhoto1.ImageUrl = hlPhoto1.NavigateUrl;
+            hlPhoto1.Visible = true;
+
+            if (photos.Count > 1)
+            {
+                hlPhoto2.NavigateUrl = folderUrl + Uri.EscapeDataString(photos[1]);
+                imgPhoto2.ImageUrl = hlPhoto2.NavigateUrl;
+                hlPhoto2.Visible = true;
+            }
+
+            div_photo.Visible = true;
+        }
+
         private string F_Url_FolderView(DateTime _prd)
         {
             string _retval = "";
