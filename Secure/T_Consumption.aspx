@@ -173,13 +173,13 @@
                                     </div>
                                     <div class="col-sm-8">
                                         <div class="row g-2">
-                                            <div class="col-6">
+                                            <div class="col-6" runat="server" id="divPhoto1" visible="false">
                                                 <asp:HyperLink ID="hlPhoto1" runat="server" Target="_blank" CssClass="meter-photo-thumb" ToolTip="Open meter photo 1">
                                                     <asp:Image ID="imgPhoto1" runat="server" AlternateText="Meter photo 1" CssClass="img-fluid rounded" />
                                                 </asp:HyperLink>
                                                 <div class="small text-muted mt-1">Photo 1</div>
                                             </div>
-                                            <div class="col-6">
+                                            <div class="col-6" runat="server" id="divPhoto2" visible="false">
                                                 <asp:HyperLink ID="hlPhoto2" runat="server" Target="_blank" CssClass="meter-photo-thumb" ToolTip="Open meter photo 2">
                                                     <asp:Image ID="imgPhoto2" runat="server" AlternateText="Meter photo 2" CssClass="img-fluid rounded" />
                                                 </asp:HyperLink>
