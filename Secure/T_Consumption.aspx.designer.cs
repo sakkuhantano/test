@@ -40,13 +40,13 @@ namespace UTL1.Secure {
         protected global::System.Web.UI.WebControls.TextBox txtPeriod;
         
         /// <summary>
-        /// txtFileNameType control.
+        /// txtFileNames control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtFileNameType;
+        protected global::System.Web.UI.WebControls.TextBox txtFileNames;
         
         /// <summary>
         /// mv_0 control.
@@ -148,13 +148,24 @@ namespace UTL1.Secure {
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl div_photo;
         
         /// <summary>
-        /// lBtnViewPhoto control.
+        /// hlPhoto1 control.
         /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.LinkButton lBtnViewPhoto;
+        protected global::System.Web.UI.WebControls.HyperLink hlPhoto1;
+
+        /// <summary>
+        /// imgPhoto1 control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Image imgPhoto1;
+
+        /// <summary>
+        /// hlPhoto2 control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.HyperLink hlPhoto2;
+
+        /// <summary>
+        /// imgPhoto2 control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Image imgPhoto2;
         
         /// <summary>
         /// txtTenantID control.
