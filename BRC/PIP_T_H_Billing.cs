@@ -1408,36 +1408,27 @@ namespace UTL1.BRC
                             }
                         }
                     }
-                    // Final approval GM: copy each tenant's BillNo attachments to its ARBillNo.
-                    if (V_IsFinal
+                    // Queue GM final-approval attachment copy only after the approval transaction commits.
+                    bool V_QueueFinalBillingAttachmentCopy =
+                        V_IsFinal
                         && p_IsApproved
                         && String.Equals(p_UserType, "GM", StringComparison.OrdinalIgnoreCase)
-                        && !String.Equals(IncomeCode, "TLC", StringComparison.OrdinalIgnoreCase))
-                    {
-                        DataTable V_dtFinalBills = ocf.EQueryP(
-                            "SELECT DISTINCT BillNo, ARBillNo " +
-                            "FROM PIP_T_H_Billing " +
-                            "WHERE CompanyID=@CompanyID AND LocationID=@LocationID " +
-                            "AND SendNo=@SendNo AND Flag='U' " +
-                            "AND ISNULL(BillNo,'')<>'' AND ISNULL(ARBillNo,'')<>'' " +
-                            "ORDER BY BillNo",
-                            new SqlParameter[]
-                            {
-                                new SqlParameter("@CompanyID", CompanyID),
-                                new SqlParameter("@LocationID", LocationID),
-                                new SqlParameter("@SendNo", SendNo)
-                            },
-                            false, ref _mainConnection, ref _transaction);
-
-                        foreach (DataRow V_drFinalBill in V_dtFinalBills.Rows)
-                        {
-                            BillNo = Convert.ToString(V_drFinalBill["BillNo"]);
-                            ARBillNo = Convert.ToString(V_drFinalBill["ARBillNo"]);
-                            CopyAttachmentBillingJO(_mainConnection, _transaction);
-                        }
-                    }
+                        && !String.Equals(IncomeCode, "TLC", StringComparison.OrdinalIgnoreCase);
+                    string V_FinalAttachmentCopyApplicationPath =
+                        V_QueueFinalBillingAttachmentCopy
+                            ? HttpContext.Current.Request.ApplicationPath.Replace("/", "")
+                            : null;
 
                     CommitTrans();
+
+                    if (V_QueueFinalBillingAttachmentCopy)
+                    {
+                        QueueFinalBillingAttachmentCopy(
+                            CompanyID,
+                            LocationID,
+                            SendNo,
+                            V_FinalAttachmentCopyApplicationPath);
+                    }
                     V_UtilityPhotoFilesCreated.Clear();
                     // generate pdf billing
                     //if (V_IsFinal && GFC.IsPrint2PDF(CompanyID, LocationID))
@@ -1897,7 +1888,7 @@ namespace UTL1.BRC
                 throw new Exception(ex.Message);
             }
         }
-        public bool CopyAttachmentBillingJO(SqlConnection _conn = null, SqlTransaction _trans = null)
+        public bool CopyAttachmentBillingJO(SqlConnection _conn = null, SqlTransaction _trans = null, string p_ApplicationPath = null)
         {
             try
             {
@@ -1921,7 +1912,9 @@ namespace UTL1.BRC
                     int _seq = 1;
 
                     List<Dictionary<string, string>> fileItems = new List<Dictionary<string, string>>();
-                    string pathName = HttpContext.Current.Request.ApplicationPath.Replace("/", "");
+                    string pathName = p_ApplicationPath == null
+                        ? HttpContext.Current.Request.ApplicationPath.Replace("/", "")
+                        : p_ApplicationPath;
                     string pathupload = PB.Path_WebFolder1 + pathName + "\\PIP_T_H_Billing\\" + CompanyID + "_" + LocationID + "\\" + BillNo + "\\";
                     string dirName = PB.Path_WebFolder3 + "EPDF\\" + pathName.Replace(PB.AppID, "THD") + "\\BIR\\" + CompanyID + "_" + LocationID + "\\" + ARBillDate.ToString(GF.FormatYearMonth3) + "\\";
                     foreach (DataRow dr in br.SelectAll().Rows)
@@ -2009,7 +2002,119 @@ namespace UTL1.BRC
             }
 
         }
-        public bool _GenerateFormBilling(string p_IncomeCode, DateTime p_BillDate, string p_BillNoFrom = "", string p_BillNoThru = "")
+                private void QueueFinalBillingAttachmentCopy(
+            string p_CompanyID,
+            string p_LocationID,
+            string p_SendNo,
+            string p_ApplicationPath)
+        {
+            string V_LogKey = p_CompanyID + "_" + p_LocationID + "_" + p_SendNo;
+            foreach (char V_InvalidChar in Path.GetInvalidFileNameChars())
+                V_LogKey = V_LogKey.Replace(V_InvalidChar, '_');
+
+            string V_LogFile = PB.Path_WebFolder1 + p_ApplicationPath +
+                "\\PIP_T_H_Billing\\_AsyncLogs\\CopyAttachment_" + V_LogKey + ".log";
+
+            bool V_Queued = System.Threading.ThreadPool.QueueUserWorkItem(delegate(object state)
+            {
+                try
+                {
+                    WriteFinalBillingAttachmentCopyLog(V_LogFile, "START");
+
+                    DataTable V_dtFinalBills;
+                    using (var ocf = new WAL.BR.CF())
+                    {
+                        V_dtFinalBills = ocf.EQueryP(
+                            "SELECT DISTINCT BillNo, ARBillNo " +
+                            "FROM PIP_T_H_Billing " +
+                            "WHERE CompanyID=@CompanyID AND LocationID=@LocationID " +
+                            "AND SendNo=@SendNo AND Flag='U' " +
+                            "AND ISNULL(BillNo,'')<>'' AND ISNULL(ARBillNo,'')<>'' " +
+                            "ORDER BY BillNo",
+                            new SqlParameter[]
+                            {
+                                new SqlParameter("@CompanyID", p_CompanyID),
+                                new SqlParameter("@LocationID", p_LocationID),
+                                new SqlParameter("@SendNo", p_SendNo)
+                            });
+                    }
+
+                    if (V_dtFinalBills.Rows.Count == 0)
+                        WriteFinalBillingAttachmentCopyLog(V_LogFile, "No final billing attachment rows found.");
+
+                    foreach (DataRow V_drFinalBill in V_dtFinalBills.Rows)
+                    {
+                        string V_BillNo = Convert.ToString(V_drFinalBill["BillNo"]);
+                        string V_ARBillNo = Convert.ToString(V_drFinalBill["ARBillNo"]);
+
+                        try
+                        {
+                            using (var worker = new PIP_T_H_Billing())
+                            {
+                                worker.CompanyID = p_CompanyID;
+                                worker.LocationID = p_LocationID;
+                                worker.BillNo = V_BillNo;
+                                worker.ARBillNo = V_ARBillNo;
+
+                                worker._mainConnection.Open();
+                                worker.Begintrans();
+
+                                try
+                                {
+                                    worker.CopyAttachmentBillingJO(
+                                        worker._mainConnection,
+                                        worker._transaction,
+                                        p_ApplicationPath);
+                                    worker.CommitTrans();
+                                }
+                                catch
+                                {
+                                    worker.RollBackTrans();
+                                    throw;
+                                }
+                            }
+
+                            WriteFinalBillingAttachmentCopyLog(
+                                V_LogFile,
+                                "OK | BillNo=" + V_BillNo + " | ARBillNo=" + V_ARBillNo);
+                        }
+                        catch (Exception exBill)
+                        {
+                            WriteFinalBillingAttachmentCopyLog(
+                                V_LogFile,
+                                "FAILED | BillNo=" + V_BillNo + " | ARBillNo=" + V_ARBillNo + " | " + exBill);
+                        }
+                    }
+
+                    WriteFinalBillingAttachmentCopyLog(V_LogFile, "COMPLETE");
+                }
+                catch (Exception ex)
+                {
+                    WriteFinalBillingAttachmentCopyLog(V_LogFile, "WORKER ERROR | " + ex);
+                }
+            });
+
+            if (!V_Queued)
+                WriteFinalBillingAttachmentCopyLog(V_LogFile, "FAILED TO QUEUE | ThreadPool rejected the work item.");
+        }
+
+        private static void WriteFinalBillingAttachmentCopyLog(string p_LogFile, string p_Message)
+        {
+            try
+            {
+                string V_LogFolder = Path.GetDirectoryName(p_LogFile);
+                if (!Directory.Exists(V_LogFolder))
+                    Directory.CreateDirectory(V_LogFolder);
+
+                File.AppendAllText(
+                    p_LogFile,
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " | " +
+                    p_Message + Environment.NewLine);
+            }
+            catch (Exception) { }
+        }
+
+public bool _GenerateFormBilling(string p_IncomeCode, DateTime p_BillDate, string p_BillNoFrom = "", string p_BillNoThru = "")
         {
             bool _retval = false;
             string pathName = HttpContext.Current.Request.ApplicationPath.Replace("/", "");
