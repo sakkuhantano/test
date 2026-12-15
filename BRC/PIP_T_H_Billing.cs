@@ -1970,23 +1970,23 @@ namespace UTL1.BRC
                     if (fileItems.Count > 0)
                     {
                         string fullLogFile = pathupload + CompanyID + LocationID + BillNo + "_" + DateTime.Now.ToString(GF.FormatDateTime2) + ".txt";
-                        if (GFC.UploadFilesToServer(fileItems, dirName, fullLogFile))
+                        if (!GFC.UploadFilesToServer(fileItems, dirName, fullLogFile))
+                            throw new Exception("Upload billing attachments to DataHO failed. See upload log: " + fullLogFile);
+
+                        foreach (var item in fileItems)
                         {
-                            foreach (var item in fileItems)
+                            using (var br1 = new BRC.AR_T_D_Billing_Attachments())
                             {
-                                using (var br1 = new BRC.AR_T_D_Billing_Attachments())
-                                {
-                                    br1.KeyHD = KeyHDAR;
-                                    br1.SeqNo = _seq;
-                                    br1.FileName = item["newname"].Replace("." + item["filetype"], "");
-                                    br1.FileType = item["filetype"];
-                                    br1.Uploaduser = UpdateUser;
-                                    br1.UploadDate = GF.DBSDatetime();
-                                    br1.Alias = item["alias"];
-                                    br1.Insert(_conn, _trans);
-                                }
-                                _seq++;
+                                br1.KeyHD = KeyHDAR;
+                                br1.SeqNo = _seq;
+                                br1.FileName = item["newname"].Replace("." + item["filetype"], "");
+                                br1.FileType = item["filetype"];
+                                br1.Uploaduser = UpdateUser;
+                                br1.UploadDate = GF.DBSDatetime();
+                                br1.Alias = item["alias"];
+                                br1.Insert(_conn, _trans);
                             }
+                            _seq++;
                         }
                     }
 
@@ -2002,7 +2002,7 @@ namespace UTL1.BRC
             }
 
         }
-                private void QueueFinalBillingAttachmentCopy(
+        private void QueueFinalBillingAttachmentCopy(
             string p_CompanyID,
             string p_LocationID,
             string p_SendNo,
@@ -2114,7 +2114,7 @@ namespace UTL1.BRC
             catch (Exception) { }
         }
 
-public bool _GenerateFormBilling(string p_IncomeCode, DateTime p_BillDate, string p_BillNoFrom = "", string p_BillNoThru = "")
+        public bool _GenerateFormBilling(string p_IncomeCode, DateTime p_BillDate, string p_BillNoFrom = "", string p_BillNoThru = "")
         {
             bool _retval = false;
             string pathName = HttpContext.Current.Request.ApplicationPath.Replace("/", "");
