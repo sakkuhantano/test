@@ -1723,11 +1723,19 @@ throw new Exception(ex.Message);
                 throw new Exception(ex.Message);
             }
         }
+        private static string GetUtilityLogRoot()
+        {
+            string V_WebFolder = PB.Path_WebFolder1;
+            if (String.IsNullOrWhiteSpace(V_WebFolder))
+                throw new InvalidOperationException("PB.Path_WebFolder1 is empty; UTL log storage root is not configured.");
+
+            return Path.Combine(V_WebFolder, "UTL1Log");
+        }
+
         private static string GetUtilityLogFolder()
         {
-            string V_LogRoot = @"D:\WEB\ToolsLib\UTL1Log";
             string V_LogFolder = Path.Combine(
-                V_LogRoot,
+                GetUtilityLogRoot(),
                 DateTime.Now.ToString("yyyyMM"));
 
             if (!Directory.Exists(V_LogFolder))
@@ -1749,10 +1757,10 @@ throw new Exception(ex.Message);
                 V_LogKey = V_LogKey.Replace(V_InvalidChar, '_');
 
             string V_LogFolder = GetUtilityLogFolder();
-            string V_LogFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".log";
-            string V_PendingFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".pending";
-            string V_DoneFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".done";
-            string V_FailedFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".failed";
+            string V_LogFile = Path.Combine(V_LogFolder, "CopyUtilityPhotos_" + V_LogKey + ".log");
+            string V_PendingFile = Path.Combine(V_LogFolder, "CopyUtilityPhotos_" + V_LogKey + ".pending");
+            string V_DoneFile = Path.Combine(V_LogFolder, "CopyUtilityPhotos_" + V_LogKey + ".done");
+            string V_FailedFile = Path.Combine(V_LogFolder, "CopyUtilityPhotos_" + V_LogKey + ".failed");
 
             try
             {
@@ -2047,7 +2055,7 @@ throw new Exception(ex.Message);
 
             // USER approval and GM final approval may happen in different months.
             // Locate the marker in the month folder where the USER job was queued.
-            string V_LogRoot = @"D:\WEB\ToolsLib\UTL1Log";
+            string V_LogRoot = GetUtilityLogRoot();
             string V_MarkerPrefix = "CopyUtilityPhotos_" + V_LogKey;
             string V_LogFolder = null;
             if (Directory.Exists(V_LogRoot))
@@ -2224,7 +2232,7 @@ throw new Exception(ex.Message);
                 V_LogKey = V_LogKey.Replace(V_InvalidChar, '_');
 
             string V_LogFolder = GetUtilityLogFolder();
-            string V_LogFile = V_LogFolder + "CopyAttachment_" + V_LogKey + ".log";
+            string V_LogFile = Path.Combine(V_LogFolder, "CopyAttachment_" + V_LogKey + ".log");
 
             bool V_Queued = System.Threading.ThreadPool.QueueUserWorkItem(delegate(object state)
             {
