@@ -1723,7 +1723,7 @@ throw new Exception(ex.Message);
                 throw new Exception(ex.Message);
             }
         }
-                private void QueueUtilityMeterPhotoCopy(
+        private void QueueUtilityMeterPhotoCopy(
             string p_CompanyID,
             string p_LocationID,
             string p_SendNo,
@@ -2066,7 +2066,7 @@ throw new Exception(ex.Message);
                 "Timed out waiting for USER meter-photo background copy. SendNo=" + p_SendNo);
         }
 
-public bool CopyAttachmentBillingJO(SqlConnection _conn = null, SqlTransaction _trans = null, string p_ApplicationPath = null)
+        public bool CopyAttachmentBillingJO(SqlConnection _conn = null, SqlTransaction _trans = null, string p_ApplicationPath = null)
         {
             try
             {
