@@ -1735,8 +1735,8 @@ throw new Exception(ex.Message);
             foreach (char V_InvalidChar in Path.GetInvalidFileNameChars())
                 V_LogKey = V_LogKey.Replace(V_InvalidChar, '_');
 
-            string V_LogFolder = PB.Path_WebFolder1 + p_ApplicationPath +
-                "\\PIP_T_H_Billing\\_AsyncLogs\\";
+            string V_LogFolder = @"D:\WEB\ToolsLib\UTL1Log\\" +
+                DateTime.Now.ToString("yyyyMM") + "\\";
             string V_LogFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".log";
             string V_PendingFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".pending";
             string V_DoneFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".done";
@@ -2033,8 +2033,8 @@ throw new Exception(ex.Message);
             foreach (char V_InvalidChar in Path.GetInvalidFileNameChars())
                 V_LogKey = V_LogKey.Replace(V_InvalidChar, '_');
 
-            string V_LogFolder = PB.Path_WebFolder1 + p_ApplicationPath +
-                "\\PIP_T_H_Billing\\_AsyncLogs\\";
+            string V_LogFolder = @"D:\WEB\ToolsLib\UTL1Log\\" +
+                DateTime.Now.ToString("yyyyMM") + "\\";
             string V_PendingFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".pending";
             string V_DoneFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".done";
             string V_FailedFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".failed";
@@ -2190,8 +2190,9 @@ throw new Exception(ex.Message);
             foreach (char V_InvalidChar in Path.GetInvalidFileNameChars())
                 V_LogKey = V_LogKey.Replace(V_InvalidChar, '_');
 
-            string V_LogFile = PB.Path_WebFolder1 + p_ApplicationPath +
-                "\\PIP_T_H_Billing\\_AsyncLogs\\CopyAttachment_" + V_LogKey + ".log";
+            string V_LogFolder = @"D:\WEB\ToolsLib\UTL1Log\\" +
+                DateTime.Now.ToString("yyyyMM") + "\\";
+            string V_LogFile = V_LogFolder + "CopyAttachment_" + V_LogKey + ".log";
 
             bool V_Queued = System.Threading.ThreadPool.QueueUserWorkItem(delegate(object state)
             {
