@@ -1723,6 +1723,19 @@ throw new Exception(ex.Message);
                 throw new Exception(ex.Message);
             }
         }
+        private static string GetUtilityLogFolder()
+        {
+            string V_LogRoot = @"D:\WEB\ToolsLib\UTL1Log";
+            string V_LogFolder = Path.Combine(
+                V_LogRoot,
+                DateTime.Now.ToString("yyyyMM"));
+
+            if (!Directory.Exists(V_LogFolder))
+                Directory.CreateDirectory(V_LogFolder);
+
+            return V_LogFolder;
+        }
+
         private void QueueUtilityMeterPhotoCopy(
             string p_CompanyID,
             string p_LocationID,
@@ -1735,8 +1748,7 @@ throw new Exception(ex.Message);
             foreach (char V_InvalidChar in Path.GetInvalidFileNameChars())
                 V_LogKey = V_LogKey.Replace(V_InvalidChar, '_');
 
-            string V_LogFolder = @"D:\WEB\ToolsLib\UTL1Log\" +
-                DateTime.Now.ToString("yyyyMM") + "\\";
+            string V_LogFolder = GetUtilityLogFolder();
             string V_LogFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".log";
             string V_PendingFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".pending";
             string V_DoneFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".done";
@@ -2033,11 +2045,32 @@ throw new Exception(ex.Message);
             foreach (char V_InvalidChar in Path.GetInvalidFileNameChars())
                 V_LogKey = V_LogKey.Replace(V_InvalidChar, '_');
 
-            string V_LogFolder = @"D:\WEB\ToolsLib\UTL1Log\" +
-                DateTime.Now.ToString("yyyyMM") + "\\";
-            string V_PendingFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".pending";
-            string V_DoneFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".done";
-            string V_FailedFile = V_LogFolder + "CopyUtilityPhotos_" + V_LogKey + ".failed";
+            // USER approval and GM final approval may happen in different months.
+            // Locate the marker in the month folder where the USER job was queued.
+            string V_LogRoot = @"D:\WEB\ToolsLib\UTL1Log";
+            string V_MarkerPrefix = "CopyUtilityPhotos_" + V_LogKey;
+            string V_LogFolder = null;
+            if (Directory.Exists(V_LogRoot))
+            {
+                string[] V_MonthFolders = Directory.GetDirectories(V_LogRoot, "??????");
+                foreach (string V_MonthFolder in V_MonthFolders)
+                {
+                    if (File.Exists(Path.Combine(V_MonthFolder, V_MarkerPrefix + ".pending"))
+                        || File.Exists(Path.Combine(V_MonthFolder, V_MarkerPrefix + ".done"))
+                        || File.Exists(Path.Combine(V_MonthFolder, V_MarkerPrefix + ".failed")))
+                    {
+                        V_LogFolder = V_MonthFolder;
+                        break;
+                    }
+                }
+            }
+
+            if (V_LogFolder == null)
+                return; // No asynchronous USER photo-copy job was registered for this SendNo.
+
+            string V_PendingFile = Path.Combine(V_LogFolder, V_MarkerPrefix + ".pending");
+            string V_DoneFile = Path.Combine(V_LogFolder, V_MarkerPrefix + ".done");
+            string V_FailedFile = Path.Combine(V_LogFolder, V_MarkerPrefix + ".failed");
 
             if (File.Exists(V_DoneFile))
                 return;
@@ -2190,8 +2223,7 @@ throw new Exception(ex.Message);
             foreach (char V_InvalidChar in Path.GetInvalidFileNameChars())
                 V_LogKey = V_LogKey.Replace(V_InvalidChar, '_');
 
-            string V_LogFolder = @"D:\WEB\ToolsLib\UTL1Log\" +
-                DateTime.Now.ToString("yyyyMM") + "\\";
+            string V_LogFolder = GetUtilityLogFolder();
             string V_LogFile = V_LogFolder + "CopyAttachment_" + V_LogKey + ".log";
 
             bool V_Queued = System.Threading.ThreadPool.QueueUserWorkItem(delegate(object state)
