@@ -78,6 +78,7 @@
     #inspectionApprovalTable { font-size: .78rem; white-space: nowrap; }
     #inspectionApprovalTable > :not(caption) > * > * { padding: .35rem .45rem; }
     #inspectionApprovalTable thead th { font-size: .75rem; }
+    #inspectionApprovalTable .inspection-type-combined { white-space: normal; min-width: 190px; max-width: 300px; }
     #inspectionApprovalStickyHeader .nav-link.active { font-weight: 700; }
     #inspectionApprovalSectionNavHost .inspection-section-nav { margin-bottom: 0 !important; }
     #inspectionEditorTabs { white-space: nowrap; }
@@ -156,6 +157,7 @@
             background: var(--bs-body-bg);
             box-shadow: 0 .1rem .25rem rgba(0,0,0,.04);
         }
+        #inspectionApprovalTable tbody td.inspection-type-combined { min-width: 0; max-width: none; }
         #inspectionApprovalTable tbody td {
             display: grid;
             grid-template-columns: minmax(6.25rem, 38%) minmax(0, 1fr);
@@ -433,10 +435,10 @@
             <table id="inspectionApprovalTable" class="table table-sm table-hover align-middle">
                 <thead><tr>
                     <th id="thInspectionApprovalSelectAll"><input type="checkbox" id="chkAllInspectionApproval" class="form-check-input" aria-label="Select all filtered inspections"></th>
-                    <th role="button" tabindex="0" data-approval-sort="InspectionNo" class="text-nowrap">Transaction No. <span class="approval-sort-indicator"></span></th><th role="button" tabindex="0" data-approval-sort="InspectionTypeName">Inspection Type <span class="approval-sort-indicator"></span></th><th role="button" tabindex="0" data-approval-sort="InspectionTypeDetailName">Inspection Type Detail <span class="approval-sort-indicator"></span></th>
+                    <th role="button" tabindex="0" data-approval-sort="InspectionNo" class="text-nowrap">Transaction No. <span class="approval-sort-indicator"></span></th><th role="button" tabindex="0" data-approval-sort="InspectionTypeDisplay">Inspection Type <span class="approval-sort-indicator"></span></th>
                     <th role="button" tabindex="0" data-approval-sort="InspectionDate" class="text-nowrap">Date <span class="approval-sort-indicator"></span></th><th role="button" tabindex="0" data-approval-sort="ScheduledTime">Scheduled <span class="approval-sort-indicator"></span></th><th role="button" tabindex="0" data-approval-sort="StartDateTime" class="text-nowrap">Start – End <span class="approval-sort-indicator"></span></th><th role="button" tabindex="0" data-approval-sort="TechnicianName">Technician <span class="approval-sort-indicator"></span></th>
                 </tr></thead>
-                <tbody id="inspectionApprovalQueue"><tr><td colspan="8" class="text-muted py-3">Memuat antrean...</td></tr></tbody>
+                <tbody id="inspectionApprovalQueue"><tr><td colspan="7" class="text-muted py-3">Memuat antrean...</td></tr></tbody>
             </table>
         </div>
     </div>
