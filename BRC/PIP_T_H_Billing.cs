@@ -1860,11 +1860,12 @@ throw new Exception(ex.Message);
                 if (V_ConsumptionTable != "")
                 {
                     string V_CompanyLocation = CompanyID + "_" + LocationID;
-                    string V_SourceAppPath = String.Equals(p_ApplicationPath, "UTL1Test", StringComparison.OrdinalIgnoreCase)
-                        ? "INSPECTest"
-                        : (String.Equals(p_ApplicationPath, "UTL1", StringComparison.OrdinalIgnoreCase)
-                            ? "INSPEC"
-                            : "");
+                    string V_SourceAppPath = p_ApplicationPath.Replace(PB.AppID, "INSPEC");
+                    //string V_SourceAppPath = String.Equals(p_ApplicationPath, "UTL1Test", StringComparison.OrdinalIgnoreCase)
+                    //    ? "INSPECTest"
+                    //    : (String.Equals(p_ApplicationPath, "UTL1", StringComparison.OrdinalIgnoreCase)
+                    //        ? "INSPEC"
+                    //        : "");
                     if (V_SourceAppPath == "")
                         throw new InvalidOperationException(
                             "Cannot map UTL1 application path to INSPEC: " + p_ApplicationPath);
@@ -2002,7 +2003,7 @@ throw new Exception(ex.Message);
                                         V_brPhoto.FileName = V_TargetBaseName;
                                         V_brPhoto.FileType = "JPG";
                                         V_brPhoto.Alias = V_PhotoMeterNo + " - " + V_PhotoType + " PHOTO";
-                                        V_brPhoto.ForBilling = "Y";
+                                        //V_brPhoto.ForBilling = "Y";
                                         V_brPhoto.Uploaduser = UpdateUser;
                                         V_brPhoto.UploadDate = GF.DBSDatetime();
                                         V_brPhoto.Insert(_mainConnection, _transaction);
