@@ -3083,7 +3083,7 @@ function renderInspectionApprovalQueue() {
     });
     const hasSelectionColumn = currentInspectionApprovalTab === "OUTSTANDING";
     if (!rows.length) {
-        host.innerHTML = '<tr><td colspan="' + (hasSelectionColumn ? "8" : "7") + '" class="text-muted py-3 text-center">Tidak ada inspeksi untuk filter ini.</td></tr>';
+        host.innerHTML = '<tr><td colspan="' + (hasSelectionColumn ? "7" : "6") + '" class="text-muted py-3 text-center">Tidak ada inspeksi untuk filter ini.</td></tr>';
         const selectAll = document.getElementById("chkAllInspectionApproval");
         if (selectAll) selectAll.checked = false;
         updateInspectionApprovalSelectAll();
@@ -3092,7 +3092,14 @@ function renderInspectionApprovalQueue() {
     const sortedRows = rows.slice().sort((left, right) => {
         const key = inspectionApprovalSort.key;
         let a = left[key], b = right[key];
-        if (key === "InspectionDate" || key === "StartDateTime" || key === "EndDateTime") {
+        if (key === "InspectionTypeDisplay") {
+            const displayValue = row => [
+                row.InspectionTypeName || row.InspectionTypeCode || "",
+                row.InspectionTypeDetailName || row.InspectionTypeDetailCode || ""
+            ].filter(Boolean).join(" — ").toLocaleLowerCase();
+            a = displayValue(left);
+            b = displayValue(right);
+        } else if (key === "InspectionDate" || key === "StartDateTime" || key === "EndDateTime") {
             const toSortTimestamp = value => {
                 if (value == null || value === "") return 0;
                 if (typeof value === "string") {
@@ -3122,14 +3129,17 @@ function renderInspectionApprovalQueue() {
         const start = formatInspectionClock(row.StartDateTime);
         const end = formatInspectionClock(row.EndDateTime);
         const range = (start && start !== "-" ? start : "-") + " – " + (end && end !== "-" ? end : "-");
+        const inspectionTypeDisplay = [
+            row.InspectionTypeName || row.InspectionTypeCode || "",
+            row.InspectionTypeDetailName || row.InspectionTypeDetailCode || ""
+        ].filter(Boolean).join(" — ") || "—";
         const selectCell = hasSelectionColumn
             ? '<td class="approval-select-cell"><input type="checkbox" class="form-check-input" data-approval-select value="' + id + '" aria-label="Select inspection ' + escInspection(row.InspectionNo || id) + '"></td>'
             : '';
         return '<tr>' +
             selectCell +
             '<td data-label="Transaction No."><button type="button" class="btn btn-link p-0 text-wrap fw-semibold" data-approval-id="' + id + '">' + escInspection(row.InspectionNo || ("Inspection #" + id)) + '</button></td>' +
-            '<td data-label="Inspection Type">' + escInspection(row.InspectionTypeName || row.InspectionTypeCode || "") + '</td>' +
-            '<td data-label="Inspection Detail">' + escInspection(row.InspectionTypeDetailName || row.InspectionTypeDetailCode || "") + '</td>' +
+            '<td class="inspection-type-combined" data-label="Inspection Type">' + escInspection(inspectionTypeDisplay) + '</td>' +
             '<td data-label="Date">' + escInspection(formatInspectionDateDMY(row.InspectionDate) || "") + '</td>' +
             '<td data-label="Scheduled">' + escInspection(row.ScheduledTime || "-") + '</td>' +
             '<td data-label="Start – End">' + escInspection(range) + '</td>' +
